@@ -1,6 +1,6 @@
 # AssetFeed plugin for Accessible Trade Terminal
 
-An optional plugin that adds a spoken reading of **how loud** a stock or coin is and **what mood** the talk about it is in. The data comes from [AssetFeed](https://assetfeed.com/market-data/api).
+An optional plugin that adds a spoken reading of **how much talk there is** about a stock or coin and **what mood** that talk is in. The data comes from [AssetFeed](https://assetfeed.com/market-data/api).
 
 **This is a reading, not a signal.** It says what people are talking about and in which tone. It does not say what to buy or sell, and it is not built to be used as a trading rule. Listen to it next to the chart, the way a headline is read.
 
@@ -12,13 +12,13 @@ Open **Analytics, Sentiment, AssetFeed**. Pick a stock or a coin. Each ticker ha
 
 | Symbol | What it is | What is spoken |
 |---|---|---|
-| `AAPL_MOOD` | Mood, 0 (very bearish) to 100 (very bullish) | `AAPL mood. 27 out of 100, mostly grumbling` |
+| `AAPL_MOOD` | Mood, 0 (very bearish) to 100 (very bullish) | `AAPL mood. 27 out of 100.` |
 | `AAPL_MENTIONS` | Posts about the ticker per day | `AAPL mentions. 946 per day.` |
-| `AAPL_NOISE` | Mentions as a multiple of the usual level | `AAPL noise. 2.26 times the usual, loud` |
+| `AAPL_NOISE` | Mentions as a multiple of the usual level | `AAPL noise. 2.26 times the usual.` |
 
-Mood is split into three plain words: *mostly grumbling* (under 35), *mixed* and *mostly upbeat* (over 65). Noise is *quiet* (under 0.7 times the usual), *usual* and *loud* (over 1.5 times). "Usual" is the middle value of the days before. Noise needs three earlier days, so the first days of a short history have no value.
+"Usual" is the middle value of the days before. Noise needs three earlier days, so the first days of a short history have no value.
 
-Hear both on neighbouring tabs and a day reads as, for example, "loud day, mostly grumbling".
+On the current version of the terminal, the numbers are read aloud, but the word labels are not.
 
 Any other ticker can be typed in the same shape (`TICKER_MOOD`). The lists hold twenty stocks and twelve coins.
 
@@ -56,10 +56,6 @@ A mood of "no value" means too few posts to tell. It is not zero and not neutral
 Mentions of 0 before the feed began following an asset are left out too. The feed reports them for days before tracking started.
 
 The terminal drops any bar whose value is exactly 0. A real reading of 0 (a mood of 0, or a day with no mentions after tracking began) would disappear and look like "no value". The plugin shows it as 0.01 instead, which is spoken as a number close to zero.
-
-## Spoken words need one change in the terminal
-
-The words (*mostly grumbling*, *loud*) are read by the terminal's `{zone}` token from the band labels in the reading's hints. The terminal currently does not copy those labels for single-value series, so on an unchanged terminal the number is spoken and the word is left out. A small change that copies them is on the branch [`analytics-render-hints-band-labels`](https://github.com/assetfeed/accessible-trade-terminal/tree/analytics-render-hints-band-labels), with a test.
 
 ## Limits
 
