@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- The plugin builds against the SDK project of Accessible Trade Terminal.
+         By default that is a checkout next to this repository:
+           ../accessible-trade-terminal/AccessibleTrader.Sdk/AccessibleTrader.Sdk.csproj
+         Point somewhere else with -p:AccessibleTraderSdkProject=<path to AccessibleTrader.Sdk.csproj>. -->
+    <AccessibleTraderSdkProject Condition="'$(AccessibleTraderSdkProject)' == ''">$(MSBuildThisFileDirectory)..\accessible-trade-terminal\AccessibleTrader.Sdk\AccessibleTrader.Sdk.csproj</AccessibleTraderSdkProject>
+  </PropertyGroup>
+</Project>

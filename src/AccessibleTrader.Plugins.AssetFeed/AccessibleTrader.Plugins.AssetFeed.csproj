@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The host loads AccessibleTrader.Plugins.*.dll. The name below must keep that shape. -->
+    <AssemblyName>AccessibleTrader.Plugins.AssetFeed</AssemblyName>
+    <RootNamespace>AccessibleTrader.Plugins.AssetFeed</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Private=false: the host already has the SDK. Only the plugin DLL is deployed. -->
+    <ProjectReference Include="$(AccessibleTraderSdkProject)" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AccessibleTrader.Plugins.AssetFeed.Tests" />
+  </ItemGroup>
+
+</Project>
