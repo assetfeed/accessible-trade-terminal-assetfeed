@@ -39,7 +39,7 @@ The history that is available depends on the key. A free key gives 7 days. A lon
 
 ## Requests and the cache
 
-- Mood is one request per ticker per day. Mentions and noise share one request per ticker per day. The most a ticker can cost is two requests a day.
+- Mood is one request per ticker per day. Mentions and noise share one request per ticker per day. A ticker takes at most two requests a day.
 - Answers are saved on disk and survive a restart. They live in `%LOCALAPPDATA%\AccessibleTrader\PluginData\AssetFeed\`, in a folder named after a short hash of the key, so one key's answers are never used for another. The key itself is never written. Move the folder with `ASSETFEED_CACHE_DIR`.
 - A "day" turns over when the feed has published the new day, not at midnight.
 - A refusal (bad key, unknown ticker, limit reached) is also kept for the day, so it is not asked again and again. If an older answer is on disk, it is shown instead of nothing.
