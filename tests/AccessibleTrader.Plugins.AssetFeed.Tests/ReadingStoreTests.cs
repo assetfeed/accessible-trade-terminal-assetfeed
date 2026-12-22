@@ -141,22 +141,25 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             }
         }
 
-        [Fact]
-        public async Task A_refusal_is_counted_and_remembered_for_the_day()
+        [Theory]
+        [InlineData(401)]
+        [InlineData(403)]
+        [InlineData(422)]
+        public async Task A_refused_key_or_ticker_is_counted_and_remembered_for_the_day(int status)
         {
             var store = new ReadingStore(Fake.TempDir(), () => Noon);
             int calls = 0;
             Func<Task<FeedChart>> refused = () =>
             {
                 calls++;
-                throw new AssetFeedException(401, "AssetFeed did not accept the key.");
+                throw new AssetFeedException(status, "AssetFeed refused the request.");
             };
 
             for (int i = 0; i < 4; i++)
             {
                 var ex = await Assert.ThrowsAsync<AssetFeedException>(
                     () => store.GetAsync(TestKey.One, "stock", "AAPL", "index", 7, refused));
-                Assert.Equal(401, ex.Status);
+                Assert.Equal(status, ex.Status);
             }
 
             Assert.Equal(1, calls);
@@ -201,5 +204,69 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             await store.GetAsync(TestKey.One, "stock", "AAPL", "mentions", 7, good.For("mentions"));
             Assert.Equal(2, good.Calls);
         }
-    }
+
+        [Theory]
+        [InlineData(429)]
+        [InlineData(500)]
+        [InlineData(502)]
+        [InlineData(503)]
+        public async Task A_busy_or_broken_server_is_not_remembered_for_the_day(int status)
+        {
+            var store = new ReadingStore(Fake.TempDir(), () => Noon);
+            int failures = 0;
+            Func<Task<FeedChart>> broken = () =>
+            {
+                failures++;
+                throw new AssetFeedException(status, "AssetFeed answered with status " + status + ".");
+            };
+
+            // Every read asks the server again, because the next try may work.
+            for (int i = 0; i < 3; i++)
+                await Assert.ThrowsAsync<AssetFeedException>(
+                    () => store.GetAsync(TestKey.One, "stock", "AAPL", "index", 7, broken));
+            Assert.Equal(3, failures);
+
+            // The outage has not used up the day: the first good answer is still fetched.
+            var good = new Counter();
+            var chart = await store.GetAsync(TestKey.One, "stock", "AAPL", "index", 7, good.For("index"));
+            Assert.Equal(1, good.Calls);
+            Assert.False(chart.Stale);
+        }
+
+        [Fact]
+        public async Task A_server_error_kept_by_an_older_build_does_not_hold_the_day()
+        {
+            string dir = Fake.TempDir();
+            // An earlier build kept every server answer, 503 included, until the data day turned over.
+            string folder = Path.Combine(dir, ReadingStore.HashKey(TestKey.One));
+            Directory.CreateDirectory(folder);
+            var kept = new ReadingStore.TickerFile
+            {
+                Class = "stock",
+                Ticker = "AAPL",
+                BudgetDay = "2026-03-11",
+                Requests = 1,
+                LastDelayMinutes = 15,
+                Kinds = new Dictionary<string, ReadingStore.KindEntry>
+                {
+                    ["index"] = new ReadingStore.KindEntry
+                    {
+                        FetchedAtUtc = Noon.AddHours(-1),
+                        DataDay = "2026-03-11",
+                        Days = 7,
+                        DelayMinutes = 15,
+                        Error = "AssetFeed answered with status 503.",
+                        ErrorStatus = 503,
+                    },
+                },
+            };
+            File.WriteAllText(Path.Combine(folder, "stock-AAPL.json"), System.Text.Json.JsonSerializer.Serialize(kept));
+
+            var calls = new Counter();
+            var result = await new ReadingStore(dir, () => Noon)
+                .GetAsync(TestKey.One, "stock", "AAPL", "index", 7, calls.For("index"));
+
+            Assert.Equal(1, calls.Calls);
+            Assert.Single(result.Chart.Rows);
+        }    }
 }
