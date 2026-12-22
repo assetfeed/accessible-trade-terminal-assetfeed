@@ -248,6 +248,12 @@ namespace AccessibleTrader.Plugins.AssetFeed
                     _ => ReadingSeries.Buzz(stored.Chart, now),
                 };
 
+                // Said before the scroll range is applied: a range with no bars in it is normal, a chart
+                // with no bars at all is not, and the terminal does not say why by itself.
+                if (bars.Count == 0)
+                    SurfaceError(ReadingSeries.WhyEmpty(stored.Chart, symbol.Kind, now),
+                        ErrorSeverity.Medium, ErrorCategory.Provider, request.Symbol);
+
                 if (request.Since.HasValue)
                 {
                     var since = DateTimeOffset.FromUnixTimeMilliseconds(request.Since.Value).UtcDateTime;

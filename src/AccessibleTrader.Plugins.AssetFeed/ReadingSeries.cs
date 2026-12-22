@@ -82,7 +82,49 @@ namespace AccessibleTrader.Plugins.AssetFeed
             return bars;
         }
 
-        public static string WhyEmpty(FeedChart chart, ReadingKind kind, DateTime nowUtc) => "";
+        /// <summary>
+        /// A plain reason why <paramref name="chart"/> has nothing to show for <paramref name="kind"/>,
+        /// written to be read aloud. The terminal says only "empty chart" by itself, so the provider
+        /// passes this text on as the error. The most specific reason that fits is given.
+        /// </summary>
+        public static string WhyEmpty(FeedChart chart, ReadingKind kind, DateTime nowUtc)
+        {
+            string id = chart.Identifier;
+            int sent = chart.Rows.Count;
+
+            if (sent == 0)
+                return $"AssetFeed sent no days of data for {id}. " +
+                       $"The key may allow less history than the {chart.Days} days asked for, " +
+                       $"or AssetFeed may not follow {id} yet.";
+
+            var known = Known(chart, nowUtc);
+            if (known.Count == 0)
+                return $"What AssetFeed sent for {id} is not published yet. " +
+                       "A day is shown only after it has ended and the feed's delay has passed.";
+
+            if (kind == ReadingKind.Mood)
+                return known.Any(r => r.Value.HasValue)
+                    ? NothingToShow(id)
+                    : $"Too few posts about {id} to tell the mood on " +
+                      (sent == 1 ? "the day" : $"any of the {sent} days") + " AssetFeed sent.";
+
+            var mentions = WithoutLeadingZeros(known);
+            if (mentions.Count == 0)
+                return $"AssetFeed has no mentions of {id} in " + (sent == 1 ? "the day" : $"the {sent} days") + " it sent.";
+            if (kind == ReadingKind.Mentions)
+                return NothingToShow(id);
+
+            int values = mentions.Count(r => r.Value.HasValue);
+            if (values <= BuzzMinimumDays)
+                return $"Buzz compares each day with the {BuzzMinimumDays} days before it, " +
+                       $"so it needs at least {BuzzMinimumDays + 1} days of mentions. " +
+                       $"AssetFeed sent {values} readable {(values == 1 ? "day" : "days")} for {id}. " +
+                       $"The key may allow less history than the {chart.Days} days asked for.";
+
+            return $"Mentions of {id} are too low to tell what a usual day looks like, so buzz cannot be worked out.";
+        }
+
+        private static string NothingToShow(string id) => $"AssetFeed sent nothing to show for {id}.";
 
         /// <summary>
         /// The feed can report 0 for days before it began following an asset. Those zeros mean
