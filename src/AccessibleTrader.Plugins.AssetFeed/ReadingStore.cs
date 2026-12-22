@@ -19,10 +19,12 @@ namespace AccessibleTrader.Plugins.AssetFeed
     /// </para>
     ///
     /// <para>
-    /// Only answers from the server count against the budget. A failure to connect never
-    /// reached the server, so it is neither counted nor cached. A refusal (bad key, unknown
-    /// ticker, rate limit) is counted and remembered for the day, so a refresh loop in the host
-    /// cannot turn one refusal into many requests.
+    /// Only a good answer or a lasting refusal counts against the budget. A lasting refusal is a
+    /// 401 (bad key), a 403 (the key does not allow this history) or a 422 (no data for the
+    /// ticker). It is remembered for the day, so a refresh loop in the host cannot turn one
+    /// refusal into many requests. Everything else may pass within minutes: a failure to connect,
+    /// a server error (500, 502, 503) or the rate limit (429). Those are neither counted nor
+    /// remembered, and the next read asks again.
     /// </para>
     ///
     /// <para>Files live under <c>{root}/{key hash}/{class}-{ticker}.json</c>. The hash keeps one
@@ -66,10 +68,14 @@ namespace AccessibleTrader.Plugins.AssetFeed
 
                 if (entry != null && entry.DataDay == dataDay && entry.Days == days)
                 {
-                    if (entry.Error != null)
+                    if (entry.Error == null)
+                        return ToStored(entry, ticker, assetClass, kind, stale: false, warning: null);
+
+                    if (AssetFeedException.IsLastingRefusal(entry.ErrorStatus))
                         return StaleOrThrow(entry, ticker, assetClass, kind,
                             new AssetFeedException(entry.ErrorStatus, entry.Error));
-                    return ToStored(entry, ticker, assetClass, kind, stale: false, warning: null);
+
+                    // An error kept by an older build that was not a lasting refusal: ask again.
                 }
 
                 if (file.BudgetDay != dataDay)
@@ -104,7 +110,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
                     Save(path, file);
                     return ToStored(fresh, ticker, assetClass, kind, stale: false, warning: null);
                 }
-                catch (AssetFeedException ex) when (ex.ServerReplied)
+                catch (AssetFeedException ex) when (AssetFeedException.IsLastingRefusal(ex.Status))
                 {
                     file.Requests++;
                     // Remember the refusal for the day. Keep the older rows, if any, for reading.
@@ -120,7 +126,8 @@ namespace AccessibleTrader.Plugins.AssetFeed
                 }
                 catch (AssetFeedException ex)
                 {
-                    // Never reached the server: not counted, not cached.
+                    // Never reached the server, or it had a passing problem (server error, rate limit):
+                    // not counted, not cached. The next read asks again.
                     return StaleOrThrow(entry, ticker, assetClass, kind, ex);
                 }
             }

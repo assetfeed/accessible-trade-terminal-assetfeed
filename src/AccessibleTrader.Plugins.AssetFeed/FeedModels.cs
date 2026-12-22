@@ -23,7 +23,16 @@ namespace AccessibleTrader.Plugins.AssetFeed
         public AssetFeedException(int status, string message, Exception? inner = null)
             : base(message, inner) => Status = status;
 
-        /// <summary>True when the server answered. Only answers count against the daily request budget.</summary>
+        /// <summary>True when the server answered.</summary>
         public bool ServerReplied => Status > 0;
+
+        /// <summary>
+        /// True for the three answers that mean this key or this ticker will not work today: 401 (the key
+        /// is not accepted), 403 (the key does not allow this much history) and 422 (no data for the
+        /// ticker). Only these are kept for the day and counted against the request budget. A server error
+        /// (500, 502, 503) or the rate limit (429) can pass within minutes, so it is tried again on the
+        /// next read.
+        /// </summary>
+        public static bool IsLastingRefusal(int status) => status is 401 or 403 or 422;
     }
 }
