@@ -20,12 +20,12 @@ namespace AccessibleTrader.Plugins.AssetFeed
     ///   <item><c>{TICKER}_MOOD</c> - 0 to 100, from very bearish to very bullish. Spoken with a
     ///   plain word: "mostly grumbling", "mixed" or "mostly upbeat".</item>
     ///   <item><c>{TICKER}_MENTIONS</c> - posts per day.</item>
-    ///   <item><c>{TICKER}_NOISE</c> - mentions as a multiple of the usual level, spoken as "quiet",
+    ///   <item><c>{TICKER}_BUZZ</c> - mentions as a multiple of the usual level, spoken as "quiet",
     ///   "usual" or "loud". Worked out from the mentions answer, so it costs no extra request.</item>
     /// </list>
     ///
     /// <para>
-    /// <b>Cost.</b> MOOD is one request and MENTIONS (with NOISE) is one request, so a ticker costs
+    /// <b>Cost.</b> MOOD is one request and MENTIONS (with BUZZ) is one request, so a ticker costs
     /// two requests a day at most. Answers are kept on disk and survive a restart. See
     /// <see cref="ReadingStore"/>.
     /// </para>
@@ -76,7 +76,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
         public override string Name => ProviderName;
 
         public override string Description =>
-            "AssetFeed: a daily reading of mood and noise for a stock or coin, shown a day or more after the fact. " +
+            "AssetFeed: a daily reading of mood and buzz for a stock or coin, shown a day or more after the fact. " +
             "A reading to listen to, not a buy or sell signal.";
 
         public override List<MarketType> SupportedMarkets => new() { MarketType.Sentiment };
@@ -131,7 +131,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
             {
                 ReadingKind.Mood => $"{parsed.Ticker} mood",
                 ReadingKind.Mentions => $"{parsed.Ticker} mentions",
-                _ => $"{parsed.Ticker} noise",
+                _ => $"{parsed.Ticker} buzz",
             };
         }
 
@@ -203,7 +203,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
                 : Catalogue.Stocks;
             var symbols = new List<string>(tickers.Count * 3);
             foreach (var ticker in tickers)
-                foreach (var kind in new[] { ReadingKind.Mood, ReadingKind.Mentions, ReadingKind.Noise })
+                foreach (var kind in new[] { ReadingKind.Mood, ReadingKind.Mentions, ReadingKind.Buzz })
                     symbols.Add(new FeedSymbol(ticker, kind).Text);
             return Task.FromResult(symbols);
         }
@@ -221,7 +221,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
             if (!FeedSymbol.TryParse(request.Symbol, out var symbol))
             {
                 SurfaceError(
-                    $"AssetFeed does not know the symbol {request.Symbol}. Use a ticker with _MOOD, _MENTIONS or _NOISE.",
+                    $"AssetFeed does not know the symbol {request.Symbol}. Use a ticker with _MOOD, _MENTIONS or _BUZZ.",
                     ErrorSeverity.Medium, ErrorCategory.Provider, request.Symbol);
                 return none;
             }
@@ -245,7 +245,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
                 {
                     ReadingKind.Mood => ReadingSeries.Mood(stored.Chart, now),
                     ReadingKind.Mentions => ReadingSeries.Mentions(stored.Chart, now),
-                    _ => ReadingSeries.Noise(stored.Chart, now),
+                    _ => ReadingSeries.Buzz(stored.Chart, now),
                 };
 
                 if (request.Since.HasValue)

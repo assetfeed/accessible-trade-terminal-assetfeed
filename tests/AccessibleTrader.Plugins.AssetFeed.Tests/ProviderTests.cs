@@ -89,18 +89,18 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
         }
 
         [Fact]
-        public async Task Mood_mentions_and_noise_for_a_ticker_cost_two_requests()
+        public async Task Mood_mentions_and_buzz_for_a_ticker_cost_two_requests()
         {
             var (provider, handler, _) = Make();
 
-            foreach (var symbol in new[] { "AAPL_MOOD", "AAPL_MENTIONS", "AAPL_NOISE", "AAPL_MOOD", "AAPL_NOISE" })
+            foreach (var symbol in new[] { "AAPL_MOOD", "AAPL_MENTIONS", "AAPL_BUZZ", "AAPL_MOOD", "AAPL_BUZZ" })
                 await provider.FetchOhlcvAsync(Req(symbol));
 
             Assert.Equal(2, handler.Requests.Count);
         }
 
         [Fact]
-        public async Task Mentions_drop_the_zero_before_tracking_and_noise_is_a_ratio()
+        public async Task Mentions_drop_the_zero_before_tracking_and_buzz_is_a_ratio()
         {
             var (provider, _, _) = Make();
 
@@ -108,9 +108,9 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             Assert.Equal(100, mentions[0].Close);   // the leading 0 on the 2nd is gone
             Assert.Equal(8, mentions.Count);
 
-            var (noise, _) = await provider.FetchOhlcvAsync(Req("AAPL_NOISE"));
+            var (buzz, _) = await provider.FetchOhlcvAsync(Req("AAPL_BUZZ"));
             // 03-06 is 400 against earlier 100, 120, 110 (median 110).
-            Assert.Equal(400.0 / 110.0, noise[0].Close, 6);
+            Assert.Equal(400.0 / 110.0, buzz[0].Close, 6);
         }
 
         [Fact]
@@ -214,7 +214,7 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             var coins = await provider.GetAvailableSymbolsAsync(MarketType.Sentiment, "Crypto");
             Assert.Contains("AAPL_MOOD", stocks);
             Assert.Contains("AAPL_MENTIONS", stocks);
-            Assert.Contains("AAPL_NOISE", stocks);
+            Assert.Contains("AAPL_BUZZ", stocks);
             Assert.Contains("BTC_MOOD", coins);
             Assert.DoesNotContain("BTC_MOOD", stocks);
         }
@@ -245,11 +245,11 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             Assert.Contains(mood.ReferenceLevels!, l => l.BelowLabel == "mostly grumbling");
             Assert.Contains(mood.ReferenceLevels!, l => l.AboveLabel == "mostly upbeat");
 
-            var noise = provider.GetSymbolRenderHints("BTC_NOISE")!;
-            Assert.Contains(noise.ReferenceLevels!, l => l.BelowLabel == "quiet");
-            Assert.Contains(noise.ReferenceLevels!, l => l.AboveLabel == "loud");
+            var buzz = provider.GetSymbolRenderHints("BTC_BUZZ")!;
+            Assert.Contains(buzz.ReferenceLevels!, l => l.BelowLabel == "quiet");
+            Assert.Contains(buzz.ReferenceLevels!, l => l.AboveLabel == "loud");
 
-            foreach (var symbol in new[] { "AAPL_MOOD", "AAPL_MENTIONS", "AAPL_NOISE" })
+            foreach (var symbol in new[] { "AAPL_MOOD", "AAPL_MENTIONS", "AAPL_BUZZ" })
             {
                 var hints = provider.GetSymbolRenderHints(symbol)!;
                 foreach (var level in hints.ReferenceLevels ?? Array.Empty<LevelDescriptor>())
@@ -268,7 +268,7 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             var (provider, _, _) = Make();
             Assert.Equal("AAPL mood", provider.GetSymbolDisplayName("AAPL_MOOD"));
             Assert.Equal("BTC mentions", provider.GetSymbolDisplayName("BTC_MENTIONS"));
-            Assert.Equal("BTC noise", provider.GetSymbolDisplayName("BTC_NOISE"));
+            Assert.Equal("BTC buzz", provider.GetSymbolDisplayName("BTC_BUZZ"));
         }
 
         [Fact]

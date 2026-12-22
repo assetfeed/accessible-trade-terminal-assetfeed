@@ -5,7 +5,7 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
         [Theory]
         [InlineData("AAPL_MOOD", "AAPL", "Mood", "index")]
         [InlineData("btc_mentions", "BTC", "Mentions", "mentions")]
-        [InlineData("BRK.B_NOISE", "BRK.B", "Noise", "mentions")]
+        [InlineData("BRK.B_BUZZ", "BRK.B", "Buzz", "mentions")]
         public void Reads_a_symbol(string text, string ticker, string kind, string apiKind)
         {
             Assert.True(FeedSymbol.TryParse(text, out var symbol));

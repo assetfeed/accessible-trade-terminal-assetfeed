@@ -2,11 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace AccessibleTrader.Plugins.AssetFeed
 {
-    internal enum ReadingKind { Mood, Mentions, Noise }
+    internal enum ReadingKind { Mood, Mentions, Buzz }
 
     /// <summary>
-    /// A chart symbol of this plugin: <c>AAPL_MOOD</c>, <c>AAPL_MENTIONS</c>, <c>BTC_NOISE</c>.
-    /// MOOD and MENTIONS are one request each. NOISE is worked out from the MENTIONS answer.
+    /// A chart symbol of this plugin: <c>AAPL_MOOD</c>, <c>AAPL_MENTIONS</c>, <c>BTC_BUZZ</c>.
+    /// MOOD and MENTIONS are one request each. BUZZ is worked out from the MENTIONS answer.
     /// </summary>
     internal sealed record FeedSymbol(string Ticker, ReadingKind Kind)
     {
@@ -15,7 +15,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
 
         public const string MoodSuffix = "MOOD";
         public const string MentionsSuffix = "MENTIONS";
-        public const string NoiseSuffix = "NOISE";
+        public const string BuzzSuffix = "BUZZ";
 
         public string Text => $"{Ticker}_{Suffix(Kind)}";
 
@@ -26,7 +26,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
         {
             ReadingKind.Mood => MoodSuffix,
             ReadingKind.Mentions => MentionsSuffix,
-            _ => NoiseSuffix,
+            _ => BuzzSuffix,
         };
 
         public static bool IsValidTicker(string? ticker) => ticker != null && TickerShape.IsMatch(ticker);
@@ -46,7 +46,7 @@ namespace AccessibleTrader.Plugins.AssetFeed
             {
                 case MoodSuffix: kind = ReadingKind.Mood; break;
                 case MentionsSuffix: kind = ReadingKind.Mentions; break;
-                case NoiseSuffix: kind = ReadingKind.Noise; break;
+                case BuzzSuffix: kind = ReadingKind.Buzz; break;
                 default: return false;
             }
 

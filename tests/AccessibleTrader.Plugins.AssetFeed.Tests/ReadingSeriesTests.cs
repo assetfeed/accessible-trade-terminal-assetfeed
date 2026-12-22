@@ -83,13 +83,13 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
         }
 
         [Fact]
-        public void Noise_is_today_over_the_median_of_earlier_days_only()
+        public void Buzz_is_today_over_the_median_of_earlier_days_only()
         {
             // Earlier days 10, 20, 30 -> median 20. The 4th day is 40 -> 2.0.
             // A later spike must not change the 4th day: only earlier days count.
             var chart = Fake.Chart(15, null,
                 ("2026-03-01", 10), ("2026-03-02", 20), ("2026-03-03", 30), ("2026-03-04", 40), ("2026-03-05", 1000));
-            var bars = ReadingSeries.Noise(chart, Utc(2026, 3, 12));
+            var bars = ReadingSeries.Buzz(chart, Utc(2026, 3, 12));
 
             Assert.Equal(2, bars.Count);
             Assert.Equal(2.0, bars[0].Close, 6);
@@ -99,18 +99,18 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
         }
 
         [Fact]
-        public void Noise_needs_three_earlier_days()
+        public void Buzz_needs_three_earlier_days()
         {
             var chart = Fake.Chart(15, null, ("2026-03-01", 10), ("2026-03-02", 20), ("2026-03-03", 30));
-            Assert.Empty(ReadingSeries.Noise(chart, Utc(2026, 3, 12)));
+            Assert.Empty(ReadingSeries.Buzz(chart, Utc(2026, 3, 12)));
         }
 
         [Fact]
-        public void Noise_is_empty_when_the_usual_level_is_zero()
+        public void Buzz_is_empty_when_the_usual_level_is_zero()
         {
             var chart = Fake.Chart(15, null,
                 ("2026-03-01", 1), ("2026-03-02", 0), ("2026-03-03", 0), ("2026-03-04", 0), ("2026-03-05", 9));
-            var bars = ReadingSeries.Noise(chart, Utc(2026, 3, 12));
+            var bars = ReadingSeries.Buzz(chart, Utc(2026, 3, 12));
 
             // Day 4: earlier 1,0,0 -> median 0 -> skipped. Day 5: earlier 1,0,0,0 -> median 0 -> skipped.
             Assert.Empty(bars);

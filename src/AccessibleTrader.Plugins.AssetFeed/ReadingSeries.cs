@@ -21,11 +21,11 @@ namespace AccessibleTrader.Plugins.AssetFeed
     /// </summary>
     internal static class ReadingSeries
     {
-        /// <summary>How many earlier days make the "usual" level for noise.</summary>
-        public const int NoiseWindowDays = 28;
+        /// <summary>How many earlier days make the "usual" level for buzz.</summary>
+        public const int BuzzWindowDays = 28;
 
-        /// <summary>The fewest earlier days needed before noise is worked out.</summary>
-        public const int NoiseMinimumDays = 3;
+        /// <summary>The fewest earlier days needed before buzz is worked out.</summary>
+        public const int BuzzMinimumDays = 3;
 
         /// <summary>The moment the value for <paramref name="day"/> first becomes readable.</summary>
         public static DateTime AvailableAt(DateOnly day, int delayMinutes)
@@ -58,9 +58,9 @@ namespace AccessibleTrader.Plugins.AssetFeed
         /// <summary>
         /// Mentions for the day divided by the middle (median) of the days before it, so 1.0 is a
         /// usual day and 2.0 is twice as loud. Only earlier days are used. Needs
-        /// <see cref="NoiseMinimumDays"/> of them, so the first days of a short history have no value.
+        /// <see cref="BuzzMinimumDays"/> of them, so the first days of a short history have no value.
         /// </summary>
-        public static List<Ohlcv> Noise(FeedChart chart, DateTime nowUtc)
+        public static List<Ohlcv> Buzz(FeedChart chart, DateTime nowUtc)
         {
             var rows = WithoutLeadingZeros(Known(chart, nowUtc))
                 .Where(r => r.Value.HasValue)
@@ -69,9 +69,9 @@ namespace AccessibleTrader.Plugins.AssetFeed
             var bars = new List<Ohlcv>();
             for (int i = 0; i < rows.Count; i++)
             {
-                int from = Math.Max(0, i - NoiseWindowDays);
+                int from = Math.Max(0, i - BuzzWindowDays);
                 int count = i - from;
-                if (count < NoiseMinimumDays) continue;
+                if (count < BuzzMinimumDays) continue;
 
                 double usual = Median(rows.Skip(from).Take(count).Select(r => r.Value!.Value));
                 if (usual <= 0) continue;
