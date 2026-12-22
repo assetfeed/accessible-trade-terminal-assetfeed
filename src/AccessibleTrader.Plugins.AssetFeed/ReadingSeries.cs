@@ -82,6 +82,8 @@ namespace AccessibleTrader.Plugins.AssetFeed
             return bars;
         }
 
+        public static string WhyEmpty(FeedChart chart, ReadingKind kind, DateTime nowUtc) => "";
+
         /// <summary>
         /// The feed can report 0 for days before it began following an asset. Those zeros mean
         /// "not followed yet", so the run of zeros at the start of the history is dropped.

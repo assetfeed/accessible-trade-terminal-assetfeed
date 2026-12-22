@@ -121,5 +121,69 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
         {
             Assert.Equal(25.0, ReadingSeries.Median(new[] { 40.0, 10.0, 30.0, 20.0 }));
         }
+
+        [Fact]
+        public void An_empty_chart_says_the_key_may_give_less_history_than_asked()
+        {
+            var chart = Fake.Chart(15, null);
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Mood, Utc(2026, 3, 12));
+
+            Assert.Contains("no days of data for TEST", why);
+            Assert.Contains("less history than the 7 days", why);
+        }
+
+        [Fact]
+        public void Days_that_are_not_published_yet_are_named_as_the_reason()
+        {
+            var chart = Fake.Chart(15, null, ("2026-03-09", 40), ("2026-03-10", 50));
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Mood, Utc(2026, 3, 9, 12));
+
+            Assert.Contains("not published yet", why);
+        }
+
+        [Fact]
+        public void A_mood_of_only_null_days_says_there_were_too_few_posts()
+        {
+            var chart = Fake.Chart(15, null, ("2026-03-06", null), ("2026-03-07", null));
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Mood, Utc(2026, 3, 12));
+
+            Assert.Contains("Too few posts about TEST", why);
+            Assert.Contains("the 2 days", why);
+        }
+
+        [Fact]
+        public void Mentions_of_only_zero_say_there_were_no_mentions()
+        {
+            var chart = Fake.Chart(15, null, ("2026-03-06", 0), ("2026-03-07", 0));
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Mentions, Utc(2026, 3, 12));
+
+            Assert.Contains("no mentions of TEST", why);
+        }
+
+        [Fact]
+        public void Buzz_with_too_short_a_history_says_how_many_days_it_needs()
+        {
+            var chart = Fake.Chart(15, null, ("2026-03-01", 10), ("2026-03-02", 20), ("2026-03-03", 30));
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Buzz, Utc(2026, 3, 12));
+
+            Assert.Contains("at least 4 days", why);
+            Assert.Contains("3 readable days", why);
+        }
+
+        [Fact]
+        public void Buzz_with_a_usual_level_of_zero_says_mentions_are_too_low()
+        {
+            var chart = Fake.Chart(15, null,
+                ("2026-03-01", 1), ("2026-03-02", 0), ("2026-03-03", 0), ("2026-03-04", 0), ("2026-03-05", 9));
+
+            string why = ReadingSeries.WhyEmpty(chart, ReadingKind.Buzz, Utc(2026, 3, 12));
+
+            Assert.Contains("too low", why);
+        }
     }
 }

@@ -281,5 +281,43 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
             Environment.SetEnvironmentVariable(AssetFeedProvider.DaysVariable, "abc");
             Assert.Equal(7, AssetFeedProvider.ConfiguredDays());
         }
+
+        [Fact]
+        public async Task An_empty_answer_is_explained_in_the_error_text()
+        {
+            var (provider, _, errors) = Make(_ => Fake.Ok(Fake.Body("index")));
+
+            var (bars, _) = await provider.FetchOhlcvAsync(Req("AAPL_MOOD"));
+
+            Assert.Empty(bars);
+            Assert.Contains(errors, e => e.Contains("no days of data for AAPL") && e.Contains("less history than the 7 days"));
+        }
+
+        [Fact]
+        public async Task Buzz_with_too_short_a_history_says_so_while_mentions_still_load()
+        {
+            var (provider, _, errors) = Make(_ => Fake.Ok(
+                Fake.Body("mentions", ("2026-03-05", 10), ("2026-03-06", 20), ("2026-03-07", 30))));
+
+            var (mentions, _) = await provider.FetchOhlcvAsync(Req("AAPL_MENTIONS"));
+            Assert.Equal(3, mentions.Count);
+            Assert.Empty(errors);
+
+            var (buzz, _) = await provider.FetchOhlcvAsync(Req("AAPL_BUZZ"));
+            Assert.Empty(buzz);
+            Assert.Contains(errors, e => e.Contains("at least 4 days") && e.Contains("3 readable days"));
+        }
+
+        [Fact]
+        public async Task A_range_with_no_bars_in_it_is_not_reported_as_a_problem()
+        {
+            var (provider, _, errors) = Make();
+            long future = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+            var (bars, _) = await provider.FetchOhlcvAsync(Req("AAPL_MOOD") with { Since = future });
+
+            Assert.Empty(bars);
+            Assert.Empty(errors);
+        }
     }
 }
