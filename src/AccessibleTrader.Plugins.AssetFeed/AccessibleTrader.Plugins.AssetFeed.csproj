@@ -18,4 +18,18 @@
     <InternalsVisibleTo Include="AccessibleTrader.Plugins.AssetFeed.Tests" />
   </ItemGroup>
 
+  <!-- After every build, write the DLL's SHA-256 (lower-case hex, one line) to a .sha256 file next to it.
+       The terminal shows a fingerprint for a plugin it does not trust yet. Compare it with this file, or
+       with the SHA-256 in the release notes, before choosing Trust. -->
+  <Target Name="WriteDllSha256" AfterTargets="CopyFilesToOutputDirectory">
+    <GetFileHash Files="$(TargetPath)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_DllHash" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_DllSha256>%(_DllHash.FileHash)</_DllSha256>
+      <_DllSha256Lower>$(_DllSha256.ToLowerInvariant())</_DllSha256Lower>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(TargetPath).sha256" Lines="$(_DllSha256Lower)" Overwrite="true" Encoding="ASCII" />
+    <Message Importance="high" Text="SHA-256 of $(TargetFileName): $(_DllSha256Lower)" />
+  </Target>
 </Project>
