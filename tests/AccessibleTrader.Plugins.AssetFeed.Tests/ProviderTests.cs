@@ -16,17 +16,20 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
 
         private readonly string? _savedKey = Environment.GetEnvironmentVariable(AssetFeedProvider.KeyVariable);
         private readonly string? _savedDays = Environment.GetEnvironmentVariable(AssetFeedProvider.DaysVariable);
+        private readonly string? _savedCache = Environment.GetEnvironmentVariable(AssetFeedProvider.CacheVariable);
 
         public ProviderTests()
         {
             Environment.SetEnvironmentVariable(AssetFeedProvider.KeyVariable, null);
             Environment.SetEnvironmentVariable(AssetFeedProvider.DaysVariable, null);
+            Environment.SetEnvironmentVariable(AssetFeedProvider.CacheVariable, null);
         }
 
         public void Dispose()
         {
             Environment.SetEnvironmentVariable(AssetFeedProvider.KeyVariable, _savedKey);
             Environment.SetEnvironmentVariable(AssetFeedProvider.DaysVariable, _savedDays);
+            Environment.SetEnvironmentVariable(AssetFeedProvider.CacheVariable, _savedCache);
         }
 
         private static (AssetFeedProvider Provider, FakeHandler Handler, List<string> Errors) Make(
@@ -318,6 +321,46 @@ namespace AccessibleTrader.Plugins.AssetFeed.Tests
 
             Assert.Empty(bars);
             Assert.Empty(errors);
+        }
+
+        [Fact]
+        public async Task Without_any_setting_the_plugin_asks_for_seven_days()
+        {
+            var (provider, handler, errors) = Make();
+
+            var (bars, _) = await provider.FetchOhlcvAsync(Req("AAPL_MOOD"));
+
+            Assert.NotEmpty(bars);
+            Assert.Empty(errors);
+            Assert.Contains("days=7", handler.Requests.Single().RequestUri!.Query);
+            Assert.Equal(7, AssetFeedProvider.DefaultDays);
+        }
+
+        [Fact]
+        public void Without_a_cache_setting_the_cache_goes_under_the_local_app_data_folder()
+        {
+            string root = AssetFeedProvider.DefaultCacheRoot();
+
+            Assert.True(Path.IsPathRooted(root));
+            Assert.EndsWith(Path.Combine("AccessibleTrader", "PluginData", "AssetFeed"), root);
+        }
+
+        [Fact]
+        public void A_cache_setting_that_is_not_a_full_path_is_ignored_not_an_error()
+        {
+            string normal = AssetFeedProvider.DefaultCacheRoot();
+            Environment.SetEnvironmentVariable(AssetFeedProvider.CacheVariable, "relative\\folder");
+
+            Assert.Equal(normal, AssetFeedProvider.DefaultCacheRoot());
+        }
+
+        [Fact]
+        public void A_cache_setting_with_a_full_path_moves_the_cache()
+        {
+            string elsewhere = Fake.TempDir();
+            Environment.SetEnvironmentVariable(AssetFeedProvider.CacheVariable, elsewhere);
+
+            Assert.Equal(elsewhere, AssetFeedProvider.DefaultCacheRoot());
         }
     }
 }
